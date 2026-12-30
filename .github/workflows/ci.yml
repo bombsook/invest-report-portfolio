@@ -1,0 +1,77 @@
+name: InvestReport CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: report_test
+          POSTGRES_USER: invest
+          POSTGRES_PASSWORD: ci_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U invest -d report_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check employee UI and collector syntax
+        run: |
+          node --check backend/src/main/resources/static/admin.js
+          node --check backend/src/main/resources/static/demo.js
+          node --test backend/src/test/js/demo-roles.test.cjs
+          node --check backend/src/main/resources/static/ops.js
+          node --check backend/src/main/resources/static/funds.js
+          python3 ops/cloud_config.py preview https://test.run.app preview-channel check
+          python3 -m py_compile data-collector/*.py
+          python3 -m unittest discover -s data-collector
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.4'
+      - name: Test and build Flutter customer app
+        working-directory: customer-app
+        run: |
+          flutter pub get
+          flutter test --no-pub
+          flutter build web --no-pub --no-web-resources-cdn --no-wasm-dry-run
+      - name: Test calculator, API and GLD recovery, then verify packaged app
+        working-directory: backend
+        env:
+          DB_URL: jdbc:postgresql://localhost:5432/report_test?currentSchema=invest_live
+          DB_USER: invest
+          DB_PASSWORD: ci_only
+          TIMELY_MODE: mock
+        run: |
+          gradle build --no-daemon --console=plain
+          jar tf build/libs/invest-report.jar > build/entries.txt
+          grep -Fx 'BOOT-INF/classes/static/app/main.dart.js' build/entries.txt
+          grep -Fx 'BOOT-INF/classes/static/demo.js' build/entries.txt
+          grep -Fx 'BOOT-INF/classes/static/presentation.html' build/entries.txt
+
+      - name: Build and smoke-test the production container locally
+        working-directory: backend
+        run: |
+          docker build -t "invest-report:$GITHUB_SHA" .
+          docker run --rm --entrypoint sh "invest-report:$GITHUB_SHA" -ec \
+            'java -version && test -r /app/server.jar && cd /data-collector && python -B -c "import collector, mock_broker"'

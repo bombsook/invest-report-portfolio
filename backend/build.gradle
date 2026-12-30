@@ -1,0 +1,50 @@
+plugins {
+    id 'org.jetbrains.kotlin.jvm' version '2.2.21'
+    id 'org.springframework.boot' version '3.5.9'
+}
+repositories { mavenCentral() }
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-api:2.8.17'
+    runtimeOnly 'org.webjars:swagger-ui:5.36.0'
+    implementation 'org.springframework.boot:spring-boot-starter-jdbc'
+    runtimeOnly 'org.postgresql:postgresql'
+    runtimeOnly 'com.google.cloud.sql:postgres-socket-factory:1.25.0'
+    implementation platform('org.springframework.boot:spring-boot-dependencies:3.5.9')
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.jetbrains.kotlin:kotlin-reflect:2.2.21'
+    implementation 'com.fasterxml.jackson.module:jackson-module-kotlin'
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+// Windows Gradle test workers may misread non-ASCII classpath entries.
+test {
+    useJUnitPlatform()
+    if (System.getProperty('os.name').startsWith('Windows') && !(projectDir.path ==~ /[\x00-\x7F]+/)) {
+        def output = sourceSets.main.output + sourceSets.test.output
+        def staging = new File(gradle.gradleUserHomeDir, "invest-report/test-${Integer.toHexString(projectDir.path.hashCode())}")
+        doFirst {
+            project.sync { from output; into staging }
+        }
+        classpath = files(staging) + configurations.testRuntimeClasspath
+    }
+}
+springBoot { mainClass = 'invest.ApplicationKt' }
+tasks.register('checkCalculator', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'invest.CalculatorTest'
+}
+check.dependsOn checkCalculator
+tasks.register('stageCollector', Copy) {
+    from('../data-collector') { include 'collector.py', 'mock_broker.py', 'analytics.py' }
+    into layout.buildDirectory.dir('collector')
+}
+bootJar.dependsOn stageCollector
+processResources {
+    from('../customer-app/build/web') { into 'static/app' }
+    from('../docs/InvestReport.html') {
+        into 'static'
+        rename { 'presentation.html' }
+    }
+}

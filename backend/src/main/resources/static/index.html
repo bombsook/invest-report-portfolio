@@ -1,0 +1,75 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>InvestReport | 월간 보고서 관리</title>
+<link rel="stylesheet" href="/style.css">
+<nav><div><span class="brand">investreport</span><b>운영 관리</b><a href="/app/index.html" target="_blank">고객 앱 열기 ↗</a></div></nav>
+<div class="wrap">
+<section id="login">
+<div class="intro"><b>REPORT CENTER</b><h1>월간 투자보고서</h1><p>시세 수집부터 보고서 승인까지<br>한곳에서 관리하세요.</p>
+<svg width="230" height="135" viewBox="0 0 230 135" aria-hidden="true">
+<ellipse cx="110" cy="118" rx="100" ry="9" fill="#ffe1cb"/>
+<g transform="rotate(-10 95 65)"><rect x="32" y="12" width="138" height="96" rx="14" fill="white" stroke="#f6d4bf"/>
+<path d="M49 34h45M49 45h29" stroke="#ccd3dc" stroke-width="6" stroke-linecap="round"/>
+<path d="M51 86l24-18 20 7 32-36" fill="none" stroke="#ff6410" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/></g>
+<circle cx="163" cy="80" r="43" fill="#202a3c"/><path d="M163 80V37A43 43 0 0 1 200 102Z" fill="#ff6410"/><circle cx="163" cy="80" r="20" fill="#fff3e9"/></svg>
+<div class="guide"><b>추천 시연 순서</b>
+<ol><li>운용 담당자로 고객 B의 설명을 저장합니다.</li><li>승인 담당자로 전환해 보고서를 공개합니다.</li><li>고객 B를 선택해 승인된 보고서를 확인합니다.</li></ol>
+</div></div>
+<div class="roles">
+
+<h2>어떤 역할로 시작할까요?</h2>
+<div class="staffChoices">
+<button data-role="ADMIN"><span>관리자</span><small>종목 관리와 운영 기록 확인</small></button>
+<button data-role="WRITER"><span>운용 담당자</span><small>시세 수집과 보고서 작성</small></button>
+<button data-role="APPROVER"><span>승인 담당자</span><small>초안 검토와 고객 공개</small></button>
+</div>
+<p>고객으로 보고서 확인하기</p>
+<div class="customers"><button type="button" data-role="A">고객 A<br><span>안정형</span></button><button type="button" data-role="B">고객 B<br><span>안정추구형</span></button><button type="button" data-role="C">고객 C<br><span>위험중립형</span></button><button type="button" data-role="D">고객 D<br><span>적극투자형</span></button><button type="button" data-role="E">고객 E<br><span>공격투자형</span></button></div>
+<small>처음에는 고객 A의 보고서만 공개돼요.<br>이 탭에서만 유지 · 실제 시세 · 가상 계좌 · AI 비용 없음</small>
+<button id="reset" type="button">체험 데이터 초기화</button>
+<div id="localRoles" hidden><details><summary>로컬 DB 로그인 (개발용)</summary><div class="bar"><button id="localAdmin">관리자</button><button id="localWriter">운용 담당자</button><button id="localApprover">승인 담당자</button></div></details></div>
+<details><summary>접속 코드로 로그인</summary>
+<form onsubmit="return false"><label for="key">접속 코드</label><input type="password" id="key" autocomplete="current-password" placeholder="직원 접속 코드"><button id="enter">직원 로그인</button><small>가상 계좌 전용</small></form><a href="/app/index.html">고객 코드로 로그인 →</a></details></div></section>
+<p id="msg" role="status"></p>
+<main hidden><div id="trial" hidden><div id="roleBar" aria-label="데모 역할 변경">
+<b>서비스 데모</b><button data-role="ADMIN">관리자</button><button data-role="WRITER">운용 담당자</button><button data-role="APPROVER">승인 담당자</button><button id="viewCustomers">고객 선택</button></div>
+<small id="roleTip"></small>
+<a href="#review" id="jumpReview">고객별 보고서로 이동 ↓</a></div><header><h1>월간 투자보고서</h1><label class="period">보고서 기준월 <input id="month" type="month" min="2007-05"><button id="latest" class="alt">이번 달</button></label></header>
+<section class="etfs">
+<p id="who"></p>
+<section id="ops" hidden>
+<div class="bar"><b id="opsTitle">운영 현황</b><button class="alt" id="reloadOps">새로고침</button><button id="recover">선택 월 재수집</button></div>
+<p id="alertOps" role="status"></p><div id="meters"></div><p id="scheduleInfo"></p>
+<details open><summary>최근 수집 · 한국 시간</summary><div id="runsOps"></div></details>
+<details><summary>감사 기록 · 최근 100건</summary>
+<form id="filters" class="bar"><select name="user" aria-label="작업자"><option value="">모든 작업자</option><option value="ADMIN">관리자</option><option value="WRITER">운용 담당자</option><option value="APPROVER">승인 담당자</option><option value="SYSTEM">시스템</option><option value="SCHEDULER">예약 작업</option><option value="CUSTOMER">고객</option></select>
+<select name="action" aria-label="작업"><option value="">모든 작업</option><option value="COLLECT">시세 수집</option><option value="DENIED">접근 거부</option><option value="ETF">종목 관리</option><option value="GENERATE">초안 생성</option><option value="EDIT">설명 저장</option><option value="APPROVE">승인</option></select>
+<input type="date" name="from" aria-label="시작일"><input type="date" name="until" aria-label="종료일"><button>조회</button></form>
+<div id="auditOps"></div></details></section>
+<details id="catalog"><summary>ETF 종목 마스터 <span id="count"></span></summary>
+<p id="scope"></p>
+<div class="bar"><input type="search" id="search" aria-label="종목 검색" placeholder="티커 또는 이름 검색"><select id="group" aria-label="자산군 필터"><option value="">전체 자산군</option></select><button id="newFund">+ ETF 추가</button></div>
+<div id="funds"></div>
+<small>SPY는 비교 기준으로 유지합니다. USD ETF만 등록할 수 있고 상장 다음 달부터 사용합니다. 비활성화해도 승인된 보고서는 유지됩니다.</small>
+</details></section>
+<dialog id="editor"><form id="editForm">
+<h2 id="editTitle">ETF 추가</h2>
+<label>티커<input id="ticker" required maxlength="12" pattern="[A-Za-z][A-Za-z0-9\-]{0,11}" placeholder="예시 VTI"></label>
+<label>표시 이름<input id="fundName" required maxlength="80" placeholder="예시 미국 전체 주식"></label>
+<label>자산군<select id="category"></select></label>
+<p id="editError" role="alert"></p>
+<button type="button" class="alt" id="cancelEdit">취소</button><button id="saveFund">저장</button>
+</form></dialog>
+<div id="stats" role="group" aria-label="고객 상태별 필터"></div>
+<section><header><b>01　시장 데이터</b><button class="alt" id="exit">로그아웃</button></header>
+<p id="asOf"></p><small id="updated"></small><div id="collection"></div><div id="prices"></div><small>Yahoo Finance · USD · 전월 마지막 거래일 대비 · 배당 및 비용 제외<br>미국 거래일에 정규장 마감 30분 후 수집합니다. 조기 폐장일은 뉴욕 13시 30분입니다.</small><br><button id="collect">수집 · 복구</button>
+</section>
+<section id="analytics"><header><b>02　ETF 성과 분석</b><button id="analyze">5년 데이터 분석</button></header>
+<small>Yahoo Finance 일별 수정주가 · 선택 월까지 최대 5년 · 보고서의 종가 기준 성과와 다를 수 있습니다.</small>
+<p id="analysisStatus" role="status"></p><div id="results" hidden>
+<div class="switch"><button id="corr">상관관계와 변동성</button><button id="persist">성과 지속성</button></div>
+<div id="correlation"></div><div id="persistence" hidden></div></div></section>
+<header id="review"><b>03　고객별 검토</b><button id="all">미생성 고객 일괄 생성</button></header>
+<div class="filterInfo"><b id="selection" aria-live="polite"></b><button id="clearFilter" class="alt">전체 보기</button></div>
+<p id="empty" hidden>이 상태에 해당하는 고객이 없습니다.</p><small>월초 10만 달러를 자산군별 목표 비중에 따라 같은 자산군 안에서 균등 배분합니다. 정수 매수 후 잔액과 매수 가능한 ETF가 없는 자산군은 성과 계산에서 제외합니다.</small><div id="reports"></div>
+<section><b>04　최근 작업 내역</b><div id="log"></div></section>
+</main></div><script src="/demo.js"></script><script src="/funds.js"></script><script src="/ops.js"></script><script src="/admin.js"></script></html>
